@@ -186,8 +186,12 @@ public class ArticleEntity {
         this.reviewError = Texts.truncateNullable(message == null || message.isBlank() ? "Review failed" : message, MAX_ERROR_LENGTH);
     }
 
+    /**
+     * True when a successful review has been stored. Deliberately does not touch the
+     * lazy subjects collection so callers can check it on a detached entity.
+     */
     public boolean hasReview() {
-        return engine != null && !subjects.isEmpty() && category != null;
+        return engine != null && category != null && reviewedAt != null;
     }
 
     private static String requireDedupeKey(String dedupeKey) {
