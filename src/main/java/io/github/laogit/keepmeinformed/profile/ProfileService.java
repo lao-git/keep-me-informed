@@ -46,7 +46,7 @@ public class ProfileService {
     public ProfileUpdateResponse updateInterests(ProfileUpdateRequest request) {
         List<String> interests = normalizeInterests(request == null ? null : request.interests());
         InterestProfileEntity profile = loadProfile();
-        if (profile.getInterests().equals(interests)) {
+        if (sameInterests(profile.getInterests(), interests)) {
             return new ProfileUpdateResponse(InterestProfileResponse.from(profile), false, ReviewReport.empty());
         }
         profile.updateInterests(interests, clock.instant());
@@ -94,6 +94,18 @@ public class ProfileService {
                     "Add at most " + InterestProfileEntity.MAX_INTERESTS + " interests.");
         }
         return List.copyOf(normalized);
+    }
+
+    private static boolean sameInterests(List<String> current, List<String> candidate) {
+        if (current.size() != candidate.size()) {
+            return false;
+        }
+        for (int i = 0; i < current.size(); i++) {
+            if (!current.get(i).equalsIgnoreCase(candidate.get(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private InterestProfileEntity loadProfile() {
