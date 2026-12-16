@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:kmi-test-${random.uuid};DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+kmi:
+  profile:
+    interests:
+      - artificial intelligence
+      - world affairs
+  ingestion:
+    scheduling-enabled: false
+    poll-interval: 15m
+    initial-delay: 5s
+    max-items-per-feed: 25
+    connect-timeout: 2s
+    request-timeout: 5s
+    feeds: []
+  review:
+    mode: auto
+  llm:
+    base-url: ""
+    api-key: ""
+    model: ""
+    timeout: 2s

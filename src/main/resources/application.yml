@@ -1,0 +1,73 @@
+spring:
+  application:
+    name: keep-me-informed
+  datasource:
+    url: jdbc:h2:file:./data/keep-me-informed;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  web:
+    resources:
+      add-mappings: true
+
+server:
+  address: ${KMI_SERVER_ADDRESS:127.0.0.1}
+  port: ${KMI_SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+kmi:
+  profile:
+    interests:
+      - Artificial Intelligence
+      - Software Engineering
+      - Technology Policy
+      - World Affairs
+      - Business and Markets
+      - Science and Health
+  ingestion:
+    scheduling-enabled: true
+    poll-interval: 15m
+    initial-delay: 5s
+    max-items-per-feed: 25
+    connect-timeout: 10s
+    request-timeout: 20s
+    feeds:
+      - name: BBC News
+        url: https://feeds.bbci.co.uk/news/rss.xml
+      - name: NPR News
+        url: https://feeds.npr.org/1001/rss.xml
+      - name: Ars Technica
+        url: https://feeds.arstechnica.com/arstechnica/index
+      - name: Hacker News
+        url: https://hnrss.org/frontpage
+      - name: Al Jazeera
+        url: https://www.aljazeera.com/xml/rss/all.xml
+  review:
+    mode: auto
+  llm:
+    base-url: ${KMI_LLM_BASE_URL:}
+    api-key: ${KMI_LLM_API_KEY:}
+    model: ${KMI_LLM_MODEL:}
+    timeout: 45s

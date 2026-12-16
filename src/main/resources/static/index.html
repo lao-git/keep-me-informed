@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4efe4">
+  <meta name="description" content="Keep Me Informed — a personal editorial intelligence brief. Your feeds are read closely and every story is scored for fit and consequence, then ranked for your attention.">
+  <title>Keep Me Informed — your editorial intelligence brief</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the briefing</a>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="dateline">
+        <p class="dateline-kicker"><span class="dateline-mark" aria-hidden="true">*</span>The personal intelligence brief</p>
+        <p class="dateline-date" id="today-label">Today’s brief</p>
+      </div>
+      <div class="masthead-main">
+        <div class="brand">
+          <img class="brand-mark" src="/favicon.svg" alt="" width="56" height="56">
+          <div class="brand-copy">
+            <h1 class="brand-name">Keep Me Informed</h1>
+            <p class="brand-tagline">Your feeds, read closely — so you only read what matters.</p>
+          </div>
+        </div>
+        <div class="masthead-side">
+          <div class="engine engine--unknown" id="engine-status">
+            <span class="engine-dot" aria-hidden="true"></span>
+            <div class="engine-copy">
+              <p class="engine-label">Review engine</p>
+              <p class="engine-value" id="engine-value">Checking…</p>
+              <p class="engine-detail" id="engine-detail">Asking the server what is active.</p>
+            </div>
+          </div>
+          <div class="masthead-actions">
+            <button type="button" class="btn btn--primary" id="fetch-now" disabled>
+              <span class="spinner" id="fetch-spinner" aria-hidden="true" hidden></span>
+              <span id="fetch-label">Fetch now</span>
+            </button>
+            <button type="button" class="btn btn--secondary" id="rerun-reviews" disabled>
+              <span class="spinner" id="rerun-spinner" aria-hidden="true" hidden></span>
+              <span id="rerun-label">Re-review</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <noscript>
+    <div class="noscript">
+      <p><strong>Keep Me Informed needs JavaScript.</strong> The briefing is loaded from your local server, so enable JavaScript and reload this page to read your stories.</p>
+    </div>
+  </noscript>
+
+  <main id="main" tabindex="-1">
+    <div class="flash-zone">
+      <div class="banner" id="global-banner" role="alert" hidden></div>
+      <div class="status" id="action-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+    </div>
+
+    <div class="layout">
+      <section class="briefing" aria-labelledby="briefing-heading">
+        <div class="briefing-head">
+          <div class="briefing-title">
+            <p class="eyebrow">Ranked for you</p>
+            <h2 id="briefing-heading">Today’s briefing</h2>
+            <p class="deck">Every story read, scored for fit and consequence, then ranked for your attention.</p>
+          </div>
+          <p class="result-count" id="result-count" aria-live="polite" aria-atomic="true">Loading stories…</p>
+        </div>
+
+        <div class="controls">
+          <form class="search" id="search-form" role="search" novalidate>
+            <label class="sr-only" for="search-input">Search stories</label>
+            <span class="search-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="18" height="18" focusable="false" aria-hidden="true">
+                <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                <line x1="13.6" y1="13.6" x2="17.8" y2="17.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <input type="search" id="search-input" name="q" placeholder="Search headlines, summaries, sources…" autocomplete="off" spellcheck="false" aria-describedby="search-hint">
+            <span class="sr-only" id="search-hint">Results update as you type. Search covers headlines, review summaries, sources and subjects.</span>
+          </form>
+          <div class="sort-field">
+            <label for="sort-select">Sort by</label>
+            <select id="sort-select" name="sort">
+              <option value="priority">Priority</option>
+              <option value="relevance">Relevance</option>
+              <option value="impact">Impact</option>
+              <option value="newest">Newest first</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="category-rail" id="category-rail" role="group" aria-label="Filter by category">
+          <button type="button" class="category-tab" data-category="" aria-pressed="true">All</button>
+        </div>
+
+        <div class="active-filters" id="active-filters" hidden></div>
+
+        <div class="feed-region" id="feed-region" aria-busy="true">
+          <div class="feed-skeleton" id="feed-skeleton">
+            <p class="loading-note"><span class="spinner" aria-hidden="true"></span>Gathering your briefing…</p>
+            <div class="skeleton-card" aria-hidden="true">
+              <div class="skeleton-rail">
+                <span class="skeleton-block skeleton-block--xs"></span>
+                <span class="skeleton-block skeleton-block--score"></span>
+              </div>
+              <div class="skeleton-body">
+                <div class="skeleton-row">
+                  <span class="skeleton-block skeleton-block--xs"></span>
+                  <span class="skeleton-block skeleton-block--sm"></span>
+                  <span class="skeleton-block skeleton-block--xs"></span>
+                </div>
+                <span class="skeleton-block skeleton-block--title"></span>
+                <span class="skeleton-block skeleton-block--line"></span>
+                <span class="skeleton-block skeleton-block--line skeleton-block--short"></span>
+                <div class="skeleton-row">
+                  <span class="skeleton-block skeleton-block--bar"></span>
+                  <span class="skeleton-block skeleton-block--bar"></span>
+                </div>
+              </div>
+            </div>
+            <div class="skeleton-card" aria-hidden="true">
+              <div class="skeleton-rail">
+                <span class="skeleton-block skeleton-block--xs"></span>
+                <span class="skeleton-block skeleton-block--score"></span>
+              </div>
+              <div class="skeleton-body">
+                <div class="skeleton-row">
+                  <span class="skeleton-block skeleton-block--xs"></span>
+                  <span class="skeleton-block skeleton-block--sm"></span>
+                  <span class="skeleton-block skeleton-block--xs"></span>
+                </div>
+                <span class="skeleton-block skeleton-block--title skeleton-block--medium"></span>
+                <span class="skeleton-block skeleton-block--line"></span>
+                <span class="skeleton-block skeleton-block--line skeleton-block--short"></span>
+                <div class="skeleton-row">
+                  <span class="skeleton-block skeleton-block--bar"></span>
+                  <span class="skeleton-block skeleton-block--bar"></span>
+                </div>
+              </div>
+            </div>
+            <div class="skeleton-card" aria-hidden="true">
+              <div class="skeleton-rail">
+                <span class="skeleton-block skeleton-block--xs"></span>
+                <span class="skeleton-block skeleton-block--score"></span>
+              </div>
+              <div class="skeleton-body">
+                <div class="skeleton-row">
+                  <span class="skeleton-block skeleton-block--xs"></span>
+                  <span class="skeleton-block skeleton-block--sm"></span>
+                </div>
+                <span class="skeleton-block skeleton-block--title"></span>
+                <span class="skeleton-block skeleton-block--line"></span>
+                <span class="skeleton-block skeleton-block--line skeleton-block--short"></span>
+              </div>
+            </div>
+          </div>
+
+          <ol class="brief-list" id="article-list" hidden></ol>
+          <div class="feed-state" id="feed-state" hidden></div>
+
+          <div class="feed-more" id="feed-more" hidden>
+            <p class="feed-more-error" id="load-more-error" role="alert" hidden></p>
+            <button type="button" class="btn btn--secondary" id="load-more">
+              <span class="spinner" id="load-more-spinner" aria-hidden="true" hidden></span>
+              <span id="load-more-label">Load more stories</span>
+            </button>
+          </div>
+          <p class="feed-end" id="feed-end" hidden></p>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Briefing settings">
+        <section class="panel" id="interests-panel" aria-labelledby="interests-heading">
+          <div class="panel-head">
+            <p class="eyebrow">Your profile</p>
+            <h2 id="interests-heading">Your interests</h2>
+          </div>
+          <p class="panel-note">Stories are scored for relevance against these topics. Saving re-reviews existing stories so their scores stay true to you.</p>
+
+          <div class="skeleton-stack" id="interests-loading" aria-hidden="true">
+            <span class="skeleton-block skeleton-block--line"></span>
+            <span class="skeleton-block skeleton-block--line skeleton-block--short"></span>
+            <span class="skeleton-block skeleton-block--field"></span>
+            <span class="skeleton-block skeleton-block--button"></span>
+          </div>
+
+          <form class="form" id="profile-form" novalidate hidden>
+            <div class="field">
+              <div class="label-row">
+                <label for="interests-input">Topics you care about</label>
+                <span class="counter" id="interests-count" aria-hidden="true">0 of 20 topics</span>
+              </div>
+              <textarea id="interests-input" name="interests" rows="7" spellcheck="false" aria-describedby="interests-hint interests-error profile-feedback"></textarea>
+              <p class="field-hint" id="interests-hint">One per line or comma-separated. Up to 20 topics, 60 characters each.</p>
+              <p class="field-error" id="interests-error" hidden></p>
+            </div>
+            <button type="submit" class="btn btn--primary btn--block" id="profile-save">
+              <span class="spinner" id="profile-spinner" aria-hidden="true" hidden></span>
+              <span id="profile-save-label">Save interests &amp; re-review</span>
+            </button>
+            <p class="feedback" id="profile-feedback" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+            <p class="updated-note" id="interests-updated"></p>
+          </form>
+
+          <div class="panel-state" id="interests-state" hidden></div>
+        </section>
+
+        <section class="panel" id="feeds-panel" aria-labelledby="feeds-heading">
+          <div class="panel-head">
+            <p class="eyebrow">Sources</p>
+            <h2 id="feeds-heading">Feeds</h2>
+            <p class="panel-note" id="feeds-note">The sources your briefing is built from.</p>
+          </div>
+
+          <div class="skeleton-stack skeleton-stack--rows" id="feeds-loading" aria-hidden="true">
+            <div class="skeleton-feed-row">
+              <span class="skeleton-block skeleton-block--line skeleton-block--short"></span>
+              <span class="skeleton-block skeleton-block--xs"></span>
+            </div>
+            <div class="skeleton-feed-row">
+              <span class="skeleton-block skeleton-block--line skeleton-block--short"></span>
+              <span class="skeleton-block skeleton-block--xs"></span>
+            </div>
+            <div class="skeleton-feed-row">
+              <span class="skeleton-block skeleton-block--line skeleton-block--short"></span>
+              <span class="skeleton-block skeleton-block--xs"></span>
+            </div>
+          </div>
+
+          <div id="feeds-body" hidden>
+            <ul class="feed-list" id="feeds-list" aria-label="Configured feeds" hidden></ul>
+            <div class="panel-state" id="feeds-state" hidden></div>
+          </div>
+
+          <p class="feedback" id="feed-feedback" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+
+          <form class="form feed-form" id="feed-form" novalidate>
+            <h3 class="form-title">Add a feed</h3>
+            <div class="field">
+              <label for="feed-name">Feed name</label>
+              <input id="feed-name" name="name" type="text" autocomplete="off" placeholder="e.g. The Guardian — World" maxlength="120" aria-describedby="feed-name-error">
+              <p class="field-error" id="feed-name-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="feed-url">Feed URL</label>
+              <input id="feed-url" name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/feed.xml" maxlength="1024" aria-describedby="feed-url-hint feed-url-error feed-feedback">
+              <p class="field-hint" id="feed-url-hint">RSS or Atom address. http:// or https:// only.</p>
+              <p class="field-error" id="feed-url-error" hidden></p>
+            </div>
+            <button type="submit" class="btn btn--secondary btn--block" id="feed-add">
+              <span class="spinner" id="feed-add-spinner" aria-hidden="true" hidden></span>
+              <span id="feed-add-label">Add feed &amp; fetch</span>
+            </button>
+            <p class="field-hint">Adding a feed fetches it straight away and reviews any new stories.</p>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="colophon">
+    <div class="colophon-inner">
+      <span class="colophon-mark" aria-hidden="true">*</span>
+      <p><strong>Keep Me Informed</strong> is a local, single-reader brief. Your feeds are read, never published. No accounts, no trackers, no third-party assets.</p>
+    </div>
+  </footer>
+</body>
+</html>
