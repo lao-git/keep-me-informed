@@ -13,6 +13,12 @@ dashboard.
 
 ![Keep Me Informed dashboard](docs/screenshots/dashboard.png)
 
+| Expanded "Why these scores" | Mobile |
+| --- | --- |
+| ![Expanded rationale panel](docs/screenshots/dashboard-why.png) | ![Mobile dashboard](docs/screenshots/dashboard-mobile.png) |
+
+*Screenshots captured from a live run against real feeds on 2026-12-16 (heuristic baseline).*
+
 > **Status:** v1 MVP. See [issue #1](https://github.com/lao-git/keep-me-informed/issues/1)
 > for the specification and acceptance criteria.
 
@@ -90,8 +96,20 @@ The app chooses an engine at review time and records which one produced each rev
 - **Heuristic baseline** (`heuristic`): deterministic token/keyword analysis of the title
   and excerpt against category lexicons, your interest tokens and consequence/breadth
   signals. It is free, offline and unit-tested; it is an approximation, not semantic
-  understanding, and the UI labels it as a baseline. The formulas are documented in
-  `HeuristicReviewEngine` and its tests.
+  understanding, and the UI labels it as a baseline. In brief:
+  - **Relevance:** for each interest (plus a small fixed alias table such as `AI` for
+    "Artificial Intelligence"), `fit = (2·title tokens + 1·excerpt-only tokens) /
+    (2·interest tokens)`; then `round(100 × (0.75 × best fit + 0.25 × min(1, other fits)))`.
+    One fully matched interest scores 75; two score 100; unrelated scores 0.
+  - **Impact:** category baseline (e.g. WORLD 36, TECHNOLOGY 28, SPORTS 16) plus capped
+    consequence signals (war, killed, sanctions, breach, election, regulation, …; full
+    weight in the title, half in the excerpt) and breadth signals (global, nationwide,
+    millions, …); clamped to 0–100.
+  - **Category:** weighted keyword score, title matches ×3 an excerpt match; highest wins
+    (minimum score 2), otherwise `OTHER`.
+  - **Subjects:** matched interests → proper nouns/acronyms from the title → category label
+    as fallback; up to 5.
+  The full formulas and lexicons live in `HeuristicReviewEngine` and `HeuristicLexicon`.
 - **LLM review** (`llm`): an OpenAI-compatible `POST {base-url}/chat/completions` call with
   a strict JSON schema and the same rubric. The prompt includes your interest profile,
   the article title/source/time/excerpt, the category list and scoring anchors, and
@@ -101,7 +119,9 @@ The app chooses an engine at review time and records which one produced each rev
   failure in `auto` mode. The model field is empty and the engine badge says so.
 
 Each article keeps only its **current** review (review history is out of scope for v1).
-Re-reviewing a previously reviewed article keeps the old review if the new attempt fails.
+In `llm` mode, re-reviewing a previously reviewed article keeps the old review if the new
+attempt fails. In `auto` mode an LLM failure is a successful heuristic-fallback review and
+replaces the old review, with the engine recorded as `heuristic-fallback`.
 
 ### Interest profile and relevance
 
@@ -120,11 +140,12 @@ reviews are kept.
   add feeds in the UI/API.
 - A **refresh** fetches active feeds, saves new articles as `PENDING`, then reviews all
   pending/failed articles. It runs on the configured interval and on **Fetch now**.
-- Each feed fetch has connect/request timeouts, a 5 MB body cap, is http(s)-only and only
+- Each feed fetch has connect/request timeouts, a 5 MiB body cap, is http(s)-only and only
   accepts 2xx responses. One failing feed never aborts the run; its status and message are
   shown in the sidebar and the run summary lists failures.
 - RSS 2.0 and Atom are parsed with Rome; DOCTYPE/external entities are disallowed, HTML is
-  stripped to plain text, and at most 25 items per feed are read.
+  stripped to plain text, and at most `kmi.ingestion.max-items-per-feed` items per feed
+  (default 25) are read.
 - **Deduplication:** an article's key is a SHA-256 of its normalized link (tracking
   parameters stripped), falling back to feed + item identity/title/time. Re-fetching never
   creates duplicates. The same link arriving from two feeds is stored once.
@@ -149,7 +170,7 @@ and can be overridden with environment variables (relaxed binding). The importan
 | `kmi.ingestion.initial-delay` | — | `5s` | first scheduled refresh |
 | `kmi.ingestion.max-items-per-feed` | — | `25` | 1–100 |
 | `kmi.ingestion.connect-timeout` / `request-timeout` | — | `10s` / `20s` | feed HTTP bounds |
-| `kmi.profile.interests` | — | six topics | seed profile, only used on first run |
+| `kmi.profile.interests` | — | Artificial Intelligence, Software Engineering, Technology Policy, World Affairs, Business and Markets, Science and Health | seed profile, only used on first run |
 | `kmi.ingestion.feeds` | — | five feeds | seed feeds, only used on first run |
 
 The profile and feed list are edited in the app after seeding. To change the seeds for a
@@ -311,12 +332,30 @@ GLOSSARY.md     Domain vocabulary
 ./mvnw verify        # same plus packaging checks
 ```
 
-Tests cover RSS/Atom parsing (including DOCTYPE/XXE and HTML stripping), dedupe and
-idempotent ingestion, per-feed failure isolation, feed API validation, heuristic rubric
-behaviour, LLM prompt/parse/fallback paths against a local fake OpenAI server, review
-orchestration and failure retention, article filtering/sorting/pagination, profile
-validation and re-review, config validation and security headers. A live smoke check
-against real feeds is recorded in the pull request / issue.
+The current suite has **300 tests** (JUnit 5, AssertJ, Mockito; no internet in tests), covering:
+
+- RSS/Atom parsing (including DOCTYPE/XXE and billion-laughs rejection, HTML stripping,
+  malformed feeds), fetch safety (timeouts, 5 MiB cap, redirects, non-2xx, SSRF-relevant
+  URL checks), dedupe and idempotent ingestion, per-feed failure isolation, and feed API
+  validation.
+- Heuristic rubric behaviour (relevance, impact, category, subjects, priority), LLM
+  prompt/parse/validation/timeout paths against a local fake OpenAI server, auto fallback,
+  `llm`-mode failure reporting, review orchestration, old-review retention, and rerun.
+- Article search/filter/sort/pagination and error responses, profile validation and
+  save-then-re-review, first-run seeding, structured errors, and security headers.
+
+**Live smoke check (2026-12-16, real feeds, heuristic baseline):** five seeded feeds
+returned 100 new articles (25 BBC, 10 NPR, 20 Ars Technica, 20 Hacker News, 25 Al Jazeera);
+all 100 were reviewed in a 10.5 s refresh. A second refresh fetched the same feeds with
+0 new articles. Adding a broken feed and refreshing produced 5/6 feeds OK, 1 failure
+reported, and 2 new stories still reviewed. Saving a changed interest profile re-reviewed
+all 102 stored stories (102 reviewed, 0 failed). **47/47 browser checks** against the
+running app passed across desktop (1440×1000) and mobile (390×844): filters, search,
+subject chips, impact sort matching the API, load more, fetch/re-review feedback, interest
+save/re-review, feed add (auto-fetch)/remove, duplicate-feed inline error, CSP/console/
+network checks, and layout overflow checks.
+
+The independent QA report is [docs/qa/v1-report.md](docs/qa/v1-report.md).
 
 ## Security and privacy
 
@@ -353,8 +392,10 @@ against real feeds is recorded in the pull request / issue.
 - Single local reader, no authentication or multi-user profiles.
 - RSS/Atom polling only (15-minute default); no real-time push, webhooks or hosted news
   APIs.
-- Review is a current snapshot; no review history or audit trail. A failed re-review keeps
-  the old review and counts the failure but does not persist the per-article reason.
+- Review is a current snapshot; no review history or audit trail. In `llm` mode a failed
+  re-review keeps the old review and counts the failure but does not persist the
+  per-article reason; in `auto` mode an LLM failure is stored as a `heuristic-fallback`
+  review instead.
 - Heuristic relevance/impact is approximate and should be treated as a baseline; the LLM
   path requires a compatible endpoint and may vary by model.
 - The heuristic baseline and LLM prompt use English-language signals; non-English feeds are
