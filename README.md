@@ -326,7 +326,9 @@ src/main/resources/
   db/migration/ Flyway schema
   static/       Dashboard (index.html, styles.css, app.js, favicon.svg)
 docs/adr/       Architecture decision records
+docs/qa/        Independent QA report and evidence
 docs/screenshots/
+scripts/        Live smoke test (smoke-test.sh) and QA harnesses (scripts/qa/)
 GLOSSARY.md     Domain vocabulary
 ```
 
@@ -354,13 +356,40 @@ returned 100 new articles (25 BBC, 10 NPR, 20 Ars Technica, 20 Hacker News, 25 A
 all 100 were reviewed in a 10.5 s refresh. A second refresh fetched the same feeds with
 0 new articles. Adding a broken feed and refreshing produced 5/6 feeds OK, 1 failure
 reported, and 2 new stories still reviewed. Saving a changed interest profile re-reviewed
-all 102 stored stories (102 reviewed, 0 failed). **47/47 browser checks** against the
-running app passed across desktop (1440×1000) and mobile (390×844): filters, search,
-subject chips, impact sort matching the API, load more, fetch/re-review feedback, interest
-save/re-review, feed add (auto-fetch)/remove, duplicate-feed inline error, CSP/console/
-network checks, and layout overflow checks.
+all 102 stored stories (102 reviewed, 0 failed). An initial lead-driven browser pass
+(47/47 checks) exercised filters, search, subject chips, impact sort against the API,
+load more, fetch/re-review, interests save/re-review, feed add/remove, duplicate inline
+error, CSP/console/network checks and mobile layout.
 
-The independent QA report is [docs/qa/v1-report.md](docs/qa/v1-report.md).
+### Independent QA
+
+[QA](docs/qa/v1-report.md) independently verified the final branch against issue #1 and
+the running product (real feeds, fresh DBs, separate second instance for LLM modes):
+
+- **301 tests** green; **121/121** API read/validation checks; **93/93** mutation, hostile
+  content, failure-isolation and profile checks; **65/65** checks in the committed smoke
+  script.
+- **92/92** committed browser E2E checks on the real app at 1440×1000 and 390×844,
+  including axe-core **0 WCAG A/AA violations**, keyboard basics, 184/184 targets ≥ 24×24 px,
+  empty/offline/Retry states, XSS-safe hostile text, and CSP/console/network checks.
+- **30/30** adversarial auto-LLM checks and **25/25** strict-LLM checks against a local
+  fake OpenAI-compatible endpoint (valid JSON, malformed JSON, HTTP 500, bad category,
+  out-of-range scores, empty choices, timeout, fallback, failure retention, retry,
+  prompt framing, engine badges, key hygiene).
+- **24/24** config fail-fast/binding checks and quick-start verification.
+
+Run the reproducible live smoke (read-mostly; triggers a refresh and re-review) against a
+disposable instance:
+
+```bash
+BASE_URL=http://127.0.0.1:8080 ./scripts/smoke-test.sh   # 65 checks (curl + jq)
+```
+
+The committed harnesses in [`scripts/qa/`](scripts/qa/README.md) cover browser E2E, hostile
+feeds, fake LLM modes and config fail-fast. Two Low-severity QA findings (missing README
+screenshots and startup validation of a malformed LLM base URL) were fixed on the branch
+and re-verified; the QA report carries the full AC matrix, evidence, limitations and
+residual risks.
 
 ## Security and privacy
 

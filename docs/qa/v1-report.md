@@ -2,9 +2,9 @@
 
 | | |
 | --- | --- |
-| **QA branch / worktree** | `feat/qa` in `.worktrees/qa` (never pushed; not merged by QA) |
+| **QA branch / worktree** | `feat/qa` in `.worktrees/qa`; QA commit `aa19760` fast-forwarded onto `feat/v1-news-review` by the lead (QA did not modify production code) |
 | **QA baseline** | `246d105` — integrated v1 (ingestion + review + dashboard lanes) |
-| **Final verified HEAD** | `b02fe2866f5242ee31da2fbfc5226905ff61747c1662d14b9640952bad065c41` (`feat/v1-news-review`, after lead fixes for BUG-QA-1 and BUG-QA-2) |
+| **Final verified HEAD** | `b02fe2866f5242ee31da2fbfc5226905ff61747c1662d14b9640952bad065c41` (`feat/v1-news-review`, after lead fixes for BUG-QA-1 and BUG-QA-2); `aa19760` adds only this report and the QA scripts on top |
 | **Report date** | 2026-12-16 (Europe/Madrid) |
 | **Spec** | GitHub issue #1 (v1: personal news review MVP), `README.md`, `GLOSSARY.md`, API/UI contract in `README.md` |
 | **App under test** | `target/keep-me-informed-0.0.1-SNAPSHOT.jar` (Java 21, Spring Boot 4.1.3, H2 2.4.240, Flyway V1), built from the QA worktree |
