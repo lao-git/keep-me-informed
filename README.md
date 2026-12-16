@@ -174,9 +174,14 @@ and can be overridden with environment variables (relaxed binding). The importan
 | `kmi.ingestion.feeds` | — | five feeds | seed feeds, only used on first run |
 
 The profile and feed list are edited in the app after seeding. To change the seeds for a
-fresh installation, edit the YAML (or start with a fresh `data/` directory). Invalid
-configuration (empty interests, non-http feed URL, non-positive durations, missing model in
-`llm` mode) fails at startup with a validation message.
+fresh installation, edit the YAML (or start with a fresh `data/` directory). Every
+`kmi.*` key also honours relaxed-binding environment variables (for example
+`KMI_INGESTION_POLL_INTERVAL=30m`, `KMI_INGESTION_MAX_ITEMS_PER_FEED=10`,
+`KMI_LLM_TIMEOUT=30s`), even where the table shows `—`.
+
+Invalid configuration fails at startup with a readable validation message: empty or
+overlong interests, a non-http(s) feed URL, a malformed LLM base URL, non-positive
+durations/timeouts, an unknown review mode, or `llm` mode without a base URL and model.
 
 ### Enabling LLM review
 
@@ -332,7 +337,7 @@ GLOSSARY.md     Domain vocabulary
 ./mvnw verify        # same plus packaging checks
 ```
 
-The current suite has **300 tests** (JUnit 5, AssertJ, Mockito; no internet in tests), covering:
+The current suite has **301 tests** (JUnit 5, AssertJ, Mockito; no internet in tests), covering:
 
 - RSS/Atom parsing (including DOCTYPE/XXE and billion-laughs rejection, HTML stripping,
   malformed feeds), fetch safety (timeouts, 5 MiB cap, redirects, non-2xx, SSRF-relevant

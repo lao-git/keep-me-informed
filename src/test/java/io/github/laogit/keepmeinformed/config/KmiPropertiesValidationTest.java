@@ -64,6 +64,34 @@ class KmiPropertiesValidationTest {
         assertThat(violations(props)).anyMatch(message -> message.contains("timeout must be positive"));
     }
 
+    @Test
+    void rejectsMalformedLlmBaseUrlAndUnconfiguredLlmModeAtStartup() {
+        KmiProperties.Llm malformed = new KmiProperties.Llm("not-a-url", "", "model", Duration.ofSeconds(5));
+        KmiProperties withMalformed = new KmiProperties(valid().profile(), valid().ingestion(),
+                new KmiProperties.Review(KmiProperties.Review.Mode.AUTO), malformed);
+        assertThat(violations(withMalformed)).anyMatch(message -> message.contains("kmi.llm.base-url must be blank or an absolute http(s) URL"));
+
+        KmiProperties.Llm ftp = new KmiProperties.Llm("ftp://example.test/v1", "", "model", Duration.ofSeconds(5));
+        KmiProperties withFtp = new KmiProperties(valid().profile(), valid().ingestion(),
+                new KmiProperties.Review(KmiProperties.Review.Mode.AUTO), ftp);
+        assertThat(violations(withFtp)).anyMatch(message -> message.contains("kmi.llm.base-url"));
+
+        KmiProperties.Llm local = new KmiProperties.Llm("http://127.0.0.1:11434/v1", "", "llama3", Duration.ofSeconds(5));
+        KmiProperties withLocal = new KmiProperties(valid().profile(), valid().ingestion(),
+                new KmiProperties.Review(KmiProperties.Review.Mode.LLM), local);
+        assertThat(violations(withLocal)).isEmpty();
+
+        KmiProperties llmModeUnconfigured = new KmiProperties(valid().profile(), valid().ingestion(),
+                new KmiProperties.Review(KmiProperties.Review.Mode.LLM), new KmiProperties.Llm("", "", "", Duration.ofSeconds(5)));
+        assertThat(violations(llmModeUnconfigured)).anyMatch(message -> message.contains("kmi.review.mode=llm requires"));
+
+        // Base URL alone without a model is still not a complete LLM configuration.
+        KmiProperties llmModeBaseOnly = new KmiProperties(valid().profile(), valid().ingestion(),
+                new KmiProperties.Review(KmiProperties.Review.Mode.LLM),
+                new KmiProperties.Llm("http://127.0.0.1:11434/v1", "", "", Duration.ofSeconds(5)));
+        assertThat(violations(llmModeBaseOnly)).anyMatch(message -> message.contains("kmi.review.mode=llm requires"));
+    }
+
     private KmiProperties valid() {
         return new KmiProperties(
                 new KmiProperties.Profile(List.of("artificial intelligence", "world affairs")),
