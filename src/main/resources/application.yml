@@ -40,12 +40,12 @@ management:
 kmi:
   profile:
     interests:
-      - artificial intelligence
-      - software engineering
-      - technology policy
-      - world affairs
-      - business and markets
-      - science and health
+      - Artificial Intelligence
+      - Software Engineering
+      - Technology Policy
+      - World Affairs
+      - Business and Markets
+      - Science and Health
   ingestion:
     scheduling-enabled: true
     poll-interval: 15m
